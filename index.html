@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Random Words</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@latest/dist/opentype.min.js"></script>
+<script src="fontWordEngine.js"></script>
+<script src="chaosStyle.js"></script>
+
+
+<style>
+:root{
+  --bg:#0b0d13;
+  --card:#141826;
+  --accent:#7aa2f7;
+  --soft:#9aa4bf;
+  --text:#e6e9f0;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+
+  background-image: url("https://picsum.photos/1920/1080.webp?random=1");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+}
+
+.container{
+  width:100%;
+  max-width:960px;
+  padding:28px;
+}
+
+header h1{
+  margin:0 0 10px;
+  font-size:clamp(1.8rem,4vw,2.6rem);
+
+  color:#ffffff;
+
+  /* Outline hitam */
+  -webkit-text-stroke: 2px black;
+
+  /* Shadow hitam kuat agar selalu terlihat */
+  text-shadow:
+    2px 2px 4px rgba(0,0,0,0.8),
+    -2px -2px 4px rgba(0,0,0,0.8),
+    0 0 6px rgba(0,0,0,0.9);
+
+  font-weight:800;
+}
+header p{
+  margin:0 0 22px;
+  color:var(--soft);
+  max-width:720px;
+  line-height:1.65;
+}
+
+button{
+  background:var(--accent);
+  border:none;
+  color:#0b0d13;
+  padding:12px 20px;
+  font-weight:700;
+  border-radius:14px;
+  cursor:pointer;
+}
+button:hover:not(:disabled){opacity:.9}
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+.loading{
+  margin-top:16px;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 14px;
+  border-radius:12px;
+  background:rgba(11,13,19,0.78);
+  color:var(--text);
+  font-size:.9rem;
+  font-weight:600;
+}
+.loading[hidden]{
+  display:none;
+}
+
+.spinner{
+  width:16px;
+  height:16px;
+  border:2.5px solid rgba(255,255,255,0.28);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin .75s linear infinite;
+}
+
+@keyframes spin{
+  to{ transform:rotate(360deg); }
+}
+
+.words{
+  margin-top:22px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  align-items:flex-start;
+}
+
+.word{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+
+  width:auto;
+  height:auto;
+
+  min-width:60px;
+  min-height:40px;
+}
+.word span{
+  display:block;
+  font-size:1.15rem;
+  font-weight:650;
+  word-break:break-word;
+}
+.word small{
+  margin-top:6px;
+  display:block;
+  font-size:.75rem;
+  color:var(--soft);
+}
+
+footer{
+  margin-top:40px;
+  text-align:center;
+  font-size:.8rem;
+  color:#6f7790;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Random Words</h1>
+
+</header>
+    <div class="iklanan" data-format="horizontal" style="display: flex; justify-content: center; align-items: center; margin: 20px auto; max-width: 100%; overflow: hidden;"></div>
+   
+<button id="generateBtn" onclick="generate()">Generate</button>
+<div id="loading" class="loading" role="status" aria-live="polite" hidden>
+  <span class="spinner" aria-hidden="true"></span>
+  <span>Loading...</span>
+</div>
+
+<section class="words" id="words"></section>
+
+<footer>
+
+</footer>
+
+</div>
+
+<script>
+/* ======================================================
+   API CONFIG
+====================================================== */
+
+const API_URL = "https://random-words-api-six.vercel.app/api";
+
+/* ======================================================
+   SAFE FETCH
+====================================================== */
+
+function fetchWithTimeout(url, ms = 15000){
+  return Promise.race([
+    fetch(url),
+    new Promise((_, reject) =>
+      setTimeout(() => reject("timeout"), ms)
+    )
+  ]);
+}
+
+async function fetchJSON(url){
+  const r = await fetchWithTimeout(url);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+/* ======================================================
+   FETCH MULTIPLE WORDS FROM API
+====================================================== */
+
+async function fetchWords(count){
+  const data = await fetchJSON(`${API_URL}?number=${count}`);
+
+  if(Array.isArray(data?.words)){
+    return data.words;
+  }
+
+  if(data?.word){
+    return [data.word];
+  }
+
+  throw new Error("Invalid API response");
+}
+
+/* ======================================================
+   MAIN
+====================================================== */
+
+function randomCount(){
+  return Math.floor(Math.random()*100)+1;
+}
+
+async function generate(){
+  const box = document.getElementById("words");
+  const btn = document.getElementById("generateBtn");
+  const loading = document.getElementById("loading");
+
+  box.innerHTML = "";
+  btn.disabled = true;
+  loading.hidden = false;
+
+  try{
+    const count = randomCount();
+    listKataTampil = [];
+
+    let words = [];
+    try{
+      words = await fetchWords(count);
+    }catch(e){
+      console.warn("API failed:", e);
+      return;
+    }
+
+    for(const word of words){
+      try{
+        listKataTampil.push([word, "Random Words API"]);
+
+        const el = document.createElement("div");
+        el.className = "word";
+        el.textContent = word;
+        applyChaosWordStyle(el);
+
+        await applyRandomFont(el); // tetap pakai random font biasa
+
+        box.appendChild(el);
+      }catch(e){
+        console.warn("Failed rendering word:", e);
+      }
+    }
+  }finally{
+    loading.hidden = true;
+    btn.disabled = false;
+  }
+}
+
+/* ======================================================
+   INIT (LOAD ONCE)
+====================================================== */
+
+generate();
+</script>
+<div class="tempat-iklan" style="position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 9999; max-width: 100%; background: transparent; display: flex; align-items: center;">
+    
+    <div class="iklanan" data-format="vertikal" style="display: flex; justify-content: center; align-items: center; overflow: hidden; background: white; box-shadow: 2px 2px 5px rgba(0,0,0,0.2);"></div>
+    
+    <div onclick="this.parentElement.style.display='none'" style="background: rgba(0,0,0,0.6); color: white; text-align: center; padding: 15px 5px; cursor: pointer; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; border-radius: 0 5px 5px 0; writing-mode: vertical-rl; user-select: none;">
+        Close X
+    </div>
+
+</div>
+
+<div class="tempat-iklan" style="position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9999; max-width: 100%; background: transparent; display: flex; align-items: center;">
+    
+    <div onclick="this.parentElement.style.display='none'" style="background: rgba(0,0,0,0.6); color: white; text-align: center; padding: 15px 5px; cursor: pointer; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; border-radius: 5px 0 0 5px; writing-mode: vertical-rl; transform: rotate(180deg); user-select: none;">
+        Close X
+    </div>
+
+    <div class="iklanan" data-format="vertikal" style="display: flex; justify-content: center; align-items: center; overflow: hidden; background: white; box-shadow: -2px 2px 5px rgba(0,0,0,0.2);"></div>
+
+</div>            
+	
+	 <script src="https://swrdfgd.github.io/iklanan.js"></script>
+</body>
+</html>
